@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /checkout.html
+Disallow: /bag.html
+Disallow: /account.html
+
+# >>> After deploying, replace YOUR-SITE-URL with your real address (for example https://cheebest.onrender.com)
+Sitemap: https://YOUR-SITE-URL/sitemap.xml
