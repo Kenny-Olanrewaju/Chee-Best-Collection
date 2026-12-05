@@ -7,7 +7,7 @@
 3. Open the Render address and note it down (for example https://chee-best.onrender.com).
 
 ## 2. Send the address to Claude, who will then
-- replace `YOUR-SITE-URL` in `robots.txt`, `sitemap.xml` and the page canonical/og tags
+- (done) site address https://chee-best.onrender.com is in robots.txt, sitemap.xml and the page tags
 - add the `SITE_URL` secret to the notify-admin edge function
 - set Supabase Auth: Site URL and Redirect URLs (Authentication > URL Configuration)
 - enable Google sign-in (Supabase Authentication > Providers > Google) and set `googleSignIn: true` in `config.js`

@@ -264,7 +264,7 @@
     },
     signUp: function (name, email, password, phone) {
       try { localStorage.setItem("cb_keep", "1"); } catch (e) {}
-      return authRequest("signup", { email: email, password: password, data: { full_name: name, phone: phone || "" } }).then(function (d) {
+      return authRequest("signup?redirect_to=" + encodeURIComponent(location.origin + "/account.html"), { email: email, password: password, data: { full_name: name, phone: phone || "" } }).then(function (d) {
         if (d.access_token) { saveSession(d); return { ok: true }; }
         return { ok: true, confirm: true };
       }).catch(function (e) { return { error: e.message }; });
@@ -277,7 +277,7 @@
     },
     signOut: function () { store.set("cb_session", null); store.set("cb_profile", null); store.set("cb_admin_session", null); },
     recover: function (email) {
-      return authRequest("recover", { email: email }).then(function () { return { ok: true }; }).catch(function (e) { return { error: e.message }; });
+      return authRequest("recover?redirect_to=" + encodeURIComponent(location.origin + "/account.html"), { email: email }).then(function () { return { ok: true }; }).catch(function (e) { return { error: e.message }; });
     },
     setPassword: function (password, token) {
       return authRequest("user", { password: password }, "PUT", token).then(function () { return { ok: true }; }).catch(function (e) { return { error: e.message }; });
@@ -1369,7 +1369,14 @@
     var arrival = live && location.hash.indexOf("access_token") > -1 ? liveAuthApi.fromHash() : Promise.resolve(null);
     arrival.then(function (res) {
       if (res && res.type === "recovery") { showReset(res.token); return; }
-      if (res) { afterSignIn(); return; }
+      if (res) { afterSignIn(res.type === "signup"); return; }
+      if (/error_code=|error=access_denied/.test(location.hash)) {
+        history.replaceState(null, "", location.pathname);
+        show("signin");
+        var ex = document.createElement("div"); ex.className = "notice error"; ex.style.marginBottom = "18px";
+        ex.textContent = "That link has expired or was already used. Try signing in. If your email is not confirmed or you forgot your password, request a new link.";
+        box.insertBefore(ex, box.children[3]); return;
+      }
       if (auth.user()) { showSignedIn(); return; }
       var gated = qs.get("next");
       if (qs.get("order")) {
@@ -1656,6 +1663,9 @@
     if (promo) promo.innerHTML = '<div class="container"><div class="promo reveal"><div class="promo__text"><h2>Buying in bulk? Get wholesale prices.</h2><p>For retailers, resellers and businesses. Tell us what you need and we’ll reply with availability and prices.</p></div>' +
       '<div class="promo__btns"><a class="btn btn-dark" href="wholesale.html">Send an enquiry</a>' + (waReady() ? '<a class="btn btn-ghost-dark" href="' + esc(waLink("Hello Chee-Best, I’d like wholesale prices.")) + '" target="_blank" rel="noopener">Chat on WhatsApp</a>' : "") + "</div></div></div>";
   }
+
+  /* A reset link that lands on any other page is forwarded to the account page, which handles it */
+  if (/type=(recovery|signup|magiclink|invite|email_change)|error_code=/.test(location.hash) && document.body.getAttribute("data-page") !== "account") { location.replace("account.html" + location.hash); return; }
 
   /* ---------- START ---------- */
   renderChrome();
