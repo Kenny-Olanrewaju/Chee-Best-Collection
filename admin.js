@@ -13,7 +13,18 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function store(k, v) { try { if (v === undefined) { var x = localStorage.getItem(k); return x ? JSON.parse(x) : null; } if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; }
+  /* The admin session follows the "Keep me logged in" choice: saved on this device, or only until the browser closes */
+  function store(k, v) {
+    try {
+      var dual = k === "cb_admin_session";
+      if (v === undefined) { var x = (dual && sessionStorage.getItem(k)) || localStorage.getItem(k); return x ? JSON.parse(x) : null; }
+      if (v === null) { localStorage.removeItem(k); if (dual) sessionStorage.removeItem(k); return null; }
+      var keep = !dual || localStorage.getItem("cb_keep") !== "0";
+      (keep ? localStorage : sessionStorage).setItem(k, JSON.stringify(v));
+      if (dual) (keep ? sessionStorage : localStorage).removeItem(k);
+    } catch (e) {}
+    return null;
+  }
   var toastTimer;
   function toast(msg, bad) {
     var el = $("#toast"); el.textContent = msg; el.style.background = bad ? "var(--danger)" : "";
@@ -130,6 +141,7 @@
       '<form id="loginForm" novalidate style="display:grid;gap:16px">' +
         '<div class="field"><label for="lEmail">Email address</label><input class="input" id="lEmail" type="email" autocomplete="email"></div>' +
         '<div class="field"><label for="lPass">Password</label><input class="input" id="lPass" type="password" autocomplete="current-password"></div>' +
+        '<label class="check"><input type="checkbox" id="lKeep" checked><span>Keep me logged in</span></label>' +
         '<button class="btn btn-primary btn-block" type="submit">Sign in</button></form>' +
       '<p class="fine muted" style="font-size:.76rem">Not the store owner? <a class="linkbtn" href="index.html">Go to the shop</a></p></div></div>';
     addPasswordToggles(app);
@@ -140,6 +152,7 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return note("Please enter a valid email address.", true);
       if (!pass) return note("Please enter your password.", true);
       btn.disabled = true; btn.textContent = "Please wait…";
+      try { localStorage.setItem("cb_keep", $("#lKeep").checked ? "1" : "0"); } catch (e2) {}
       authReq("token?grant_type=password", { email: email, password: pass })
         .then(function (d) { saveSession(d); boot(); })
         .catch(function (err) { btn.disabled = false; btn.textContent = "Sign in"; note(err.message, true); });

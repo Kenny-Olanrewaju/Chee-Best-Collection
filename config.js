@@ -55,6 +55,7 @@ CHEEBEST.config = {
     phone: "+234 905 691 0692",
     email: "hello@example.com",            // >>> REPLACE (public contact email)
     facebook: "https://www.facebook.com/share/1EcLmV1Qy/?mibextid=wwXlfr",
+    tiktok: "https://www.tiktok.com/@polovendorinlagos1",
     instagram: "",                         // >>> optional, e.g. "https://instagram.com/yourhandle"
   },
 

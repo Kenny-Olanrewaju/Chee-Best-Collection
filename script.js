@@ -26,6 +26,22 @@
     },
     set: function (key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
   };
+  /* Sign-in sessions: "Keep me logged in" ticked -> saved on this device (localStorage);
+     unticked -> kept only until the browser is closed (sessionStorage). */
+  var DUAL = { cb_session: 1, cb_admin_session: 1 };
+  function keepOn() { try { return localStorage.getItem("cb_keep") !== "0"; } catch (e) { return true; } }
+  var _get = store.get, _set = store.set;
+  store.get = function (key, fallback) {
+    if (DUAL[key]) { try { var v = sessionStorage.getItem(key); if (v) return JSON.parse(v); } catch (e) {} }
+    return _get(key, fallback);
+  };
+  store.set = function (key, value) {
+    if (!DUAL[key]) return _set(key, value);
+    try {
+      if (value === null) { localStorage.removeItem(key); sessionStorage.removeItem(key); return; }
+      var keep = keepOn(); (keep ? localStorage : sessionStorage).setItem(key, JSON.stringify(value)); (keep ? sessionStorage : localStorage).removeItem(key);
+    } catch (e) {}
+  };
   var ICONS = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -247,12 +263,14 @@
         .catch(function () { store.set("cb_session", null); return null; });
     },
     signUp: function (name, email, password, phone) {
+      try { localStorage.setItem("cb_keep", "1"); } catch (e) {}
       return authRequest("signup", { email: email, password: password, data: { full_name: name, phone: phone || "" } }).then(function (d) {
         if (d.access_token) { saveSession(d); return { ok: true }; }
         return { ok: true, confirm: true };
       }).catch(function (e) { return { error: e.message }; });
     },
-    signIn: function (email, password) {
+    signIn: function (email, password, keep) {
+      try { localStorage.setItem("cb_keep", keep === false ? "0" : "1"); } catch (e) {}
       return authRequest("token?grant_type=password", { email: email, password: password })
         .then(function (d) { saveSession(d); return { ok: true }; })
         .catch(function (e) { return { error: e.message }; });
@@ -618,8 +636,10 @@
     var hasContact = !isPlaceholder(cfg.contact.phone) || !isPlaceholder(cfg.contact.email) || !isPlaceholder(cfg.whatsappNumber);
     var ct = cfg.contact, soc = "";
     var FB = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21z"/></svg>';
+    var TT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.3 2.3 1.6 3.7 3.9 3.9v3c-1.4.1-2.700-.3-3.900-1.100v5.300c0 6.600-7.200 8.700-10.100 4-1.900-3.100-.7-8.100 4.400-8.600v3.100c-.4.100-.800.200-1.100.400-1.400.800-1.300 2.700-.4 3.500 1.200 1.100 3.500.300 3.500-1.800V3h3.700Z"/></svg>';
     var IG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".8" fill="currentColor"/></svg>';
     if (ct.facebook) soc += '<a href="' + esc(ct.facebook) + '" target="_blank" rel="noopener" aria-label="Chee-Best on Facebook">' + FB + "</a>";
+    if (ct.tiktok) soc += '<a href="' + esc(ct.tiktok) + '" target="_blank" rel="noopener" aria-label="Chee-Best on TikTok">' + TT + "</a>";
     if (ct.instagram) soc += '<a href="' + esc(ct.instagram) + '" target="_blank" rel="noopener" aria-label="Chee-Best on Instagram">' + IG + "</a>";
     var lines = "";
     if (!isPlaceholder(ct.phone)) lines += '<li><span>Call</span><a href="tel:' + esc(ct.phone.replace(/[^+\d]/g, "")) + '">' + esc(ct.phone) + "</a></li>";
@@ -1062,6 +1082,7 @@
     else if (value && rules.indexOf("email-or-phone") > -1 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && !/^[+\d][\d\s()-]{6,}$/.test(value)) message = "Enter a valid email or phone number.";
     else if (value && rules.indexOf("phone") > -1 && !/^[+\d][\d\s()-]{6,}$/.test(value)) message = "Please enter a valid phone number.";
     else if (value && rules.indexOf("min6") > -1 && value.length < 6) message = "Use at least 6 characters.";
+    else if (value && rules.indexOf("min8") > -1 && value.length < 8) message = "Use at least 8 characters.";
     field.classList.toggle("invalid", !!message);
     var err = $(".field__error", field);
     if (err) err.textContent = message;
@@ -1265,7 +1286,7 @@
 
     /* ---- signed out ---- */
     function pwField(id, label, hint) {
-      return '<div class="field" data-rule="required|min6"><label for="' + id + '">' + label + '</label><div class="pw"><input class="input" id="' + id + '" type="password" autocomplete="' + (id === "suPass" || id === "rsPass" || id === "rsPass2" ? "new-password" : "current-password") + '"' + (hint ? ' placeholder="' + hint + '"' : "") + '>' +
+      return '<div class="field" data-rule="' + (id === "siPass" ? "required" : "required|min8") + '"><label for="' + id + '">' + label + '</label><div class="pw"><input class="input" id="' + id + '" type="password" autocomplete="' + (id === "suPass" || id === "rsPass" || id === "rsPass2" ? "new-password" : "current-password") + '"' + (hint ? ' placeholder="' + hint + '"' : "") + '>' +
         '<button type="button" data-eye aria-label="Show password">' + ico("eye") + '</button></div><span class="field__error"></span></div>';
     }
     function side(mode) {
@@ -1293,7 +1314,7 @@
           '<div class="field" data-rule="required|email"><label for="authEmail">Email address</label><input class="input" id="authEmail" type="email" autocomplete="email"><span class="field__error"></span></div>' +
           (signup ? '<div class="field" data-rule="required|phone"><label for="suPhone">Phone number</label><input class="input" id="suPhone" type="tel" autocomplete="tel" placeholder="e.g. 0801 234 5678"><span class="field__error">Please enter a valid phone number.</span></div>' : "") +
           pwField(signup ? "suPass" : "siPass", "Password", signup ? "At least 8 characters" : "") +
-          (signup ? "" : '<div class="row-between"><span></span><button type="button" class="link-quiet" data-mode="forgot">Forgot password?</button></div>') +
+          (signup ? "" : '<div class="row-between"><label class="check"><input type="checkbox" id="keepMe" checked><span>Keep me logged in</span></label><button type="button" class="link-quiet" data-mode="forgot">Forgot password?</button></div>') +
           '<button class="btn btn-primary btn-block" type="submit">' + (signup ? "Create account" : "Sign in") + "</button></form>" +
         '<p class="auth__switch">' + (signup ? "Already have an account? " : "New to Chee-Best? ") + '<button data-mode="' + (signup ? "signin" : "signup") + '">' + (signup ? "Sign in" : "Create an account") + "</button></p>";
       var form = $("#authForm"); addPasswordToggles(form); liveValidate(form);
@@ -1304,7 +1325,7 @@
         if (signup && password.length < 8) { showMsg("Please choose a password of at least 8 characters.", true); return; }
         var btn = $("button[type=submit]", form);
         btn.disabled = true; btn.textContent = "Please wait…";
-        var run = signup ? auth.signUp($("#suName").value.trim(), email, password, $("#suPhone").value.trim()) : auth.signIn(email, password);
+        var run = signup ? auth.signUp($("#suName").value.trim(), email, password, $("#suPhone").value.trim()) : auth.signIn(email, password, $("#keepMe") ? $("#keepMe").checked : true);
         run.then(function (result) {
           if (result.error) { showMsg(result.error, true); btn.disabled = false; btn.textContent = signup ? "Create account" : "Sign in"; return; }
           if (result.confirm) { show("signin"); showMsg("We’ve sent a confirmation link to " + email + ". Open it, then sign in to continue.", false); return; }

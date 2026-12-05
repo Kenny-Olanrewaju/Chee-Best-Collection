@@ -175,3 +175,11 @@ When all stages are finished, the owner sends the finished project folder back f
 - Fonts are self-hosted in assets/fonts with fonts.css (preloaded, metric-matched fallbacks). Google Fonts removed everywhere.
 - Speed: same-page prefetch on hover (speculation rules), unsplash preconnect, content-visibility on below-fold home sections. No design or animation changes.
 - SKU field removed from admin Colour/Design cards. Wholesale heading no longer breaks "Chee-Best".
+
+## Stage 12: security and release
+- Database: RLS on every table; anonymous visitors can only read active catalogue data, submit wholesale enquiries and record product views through a function. Trigger-only functions can no longer be called through the API; product_views has no direct write access; FK indexes added.
+- Role tests run against the live database (rolled back): visitors, customers (own data only, cannot mark paid, cannot edit totals/customer code, cannot grant themselves admin, cannot call admin functions), other customers cannot see or act on someone else's order or receipt.
+- Script-injection test: names, addresses, notes and product text containing HTML render as plain text on the store and the admin.
+- render.yaml: security headers (CSP, HSTS, frame, referrer, permissions) and caching. The CSP was checked against every page with zero violations.
+- Password rule is now 8+ characters everywhere (sign-in no longer length-checks).
+- See DEPLOY_CHECKLIST.md for what happens after you deploy.

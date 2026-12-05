@@ -1245,3 +1245,13 @@ a.acct__tile:hover { transform: translateY(-2px); box-shadow: 0 14px 26px -18px 
 
 /* ===== 26. RENDER SPEED (no visual change) ===== */
 .why, .promo-sec, .process, .split, .site-footer { content-visibility: auto; contain-intrinsic-size: auto 520px; }
+.row-between .check { font-size: .86rem; color: var(--muted); font-weight: 500; }
+
+/* ===== 27. SIGN-IN SLOGAN, CATEGORY LABEL, TOAST ON SMALL SCREENS ===== */
+.auth__img h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1.16; letter-spacing: -.005em; max-width: 16ch; }
+@media (max-width: 860px) { .auth__img h2 { font-size: 1.55rem; max-width: 20ch; } }
+.product-card__cat { font-family: var(--font-display); font-style: italic; font-weight: 500; font-size: .8rem; letter-spacing: .01em; text-transform: none; color: var(--antique); margin: 0 0 4px; }
+.toast { width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }
+.toast span { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+@media (max-width: 480px) { .toast { font-size: .88rem; padding: 12px 18px 12px 12px; } }
+@media (max-width: 640px) { .hero__content .eyebrow { display: block; text-align: center; overflow-wrap: anywhere; } .hero__content .eyebrow::before { display: none; } }

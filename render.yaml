@@ -1,0 +1,58 @@
+# Render Blueprint for the Chee-Best static site.
+# Deploy: push this folder to GitHub, then in Render choose New > Blueprint (or New > Static Site:
+# build command empty, publish directory ".").
+services:
+  - type: web
+    runtime: static
+    name: chee-best
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false
+    headers:
+      # ---- security on every page ----
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'inline-speculation-rules'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com https://pvfrnicwahjftbzbnacd.supabase.co; font-src 'self'; connect-src 'self' https://pvfrnicwahjftbzbnacd.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      # ---- caching: pages always fresh, static assets cached ----
+      - path: /*.html
+        name: Cache-Control
+        value: no-cache
+      - path: /
+        name: Cache-Control
+        value: no-cache
+      - path: /assets/fonts/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /*.css
+        name: Cache-Control
+        value: public, max-age=3600, must-revalidate
+      - path: /*.js
+        name: Cache-Control
+        value: public, max-age=3600, must-revalidate
+      - path: /admin.html
+        name: X-Robots-Tag
+        value: noindex, nofollow
+    routes:
+      - type: rewrite
+        source: /404
+        destination: /404.html
